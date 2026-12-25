@@ -32,6 +32,14 @@ class CoreTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             Smoother(0)
 
+    def test_smoothing_deadzone(self):
+        s = Smoother(0.1, deadzone=0.01)
+        self.assertEqual(s.update((0.5, 0.5)), (0.5, 0.5))
+        self.assertEqual(s.update((0.503, 0.5)), (0.5, 0.5))
+        self.assertAlmostEqual(s.update((1, 0.5))[0], 0.55)
+        with self.assertRaises(ValueError):
+            Smoother(deadzone=-1)
+
     def test_blink(self):
         b = BlinkDetector()
         self.assertFalse(b.update(0.1, 0))
