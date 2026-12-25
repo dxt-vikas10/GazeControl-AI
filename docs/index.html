@@ -27,6 +27,7 @@ button:disabled{opacity:.5}
 .pill:hover{transform:translateY(-3px);box-shadow:0 8px 28px #8e68ff40}
 .primary{background:linear-gradient(120deg,#d4c1ff,#ab8aff);color:#170c31;border-color:#d6c3ff;box-shadow:inset 0 1px 0 #fff9,0 5px 0 #6244a0,0 12px 30px #8e68ff40}
 .ghost{background:#211b35a6;color:#e8ddff}
+.links .mobile-source{display:none}
 .menu{display:none;background:#221b36;border:1px solid var(--line);padding:9px 14px;border-radius:12px}
 .hero{position:relative;min-height:min(810px,calc(100svh - 76px));display:flex;align-items:center;isolation:isolate;overflow:hidden;background:radial-gradient(ellipse at 73% 46%,#32205d 0%,#19132d 34%,#0b0914 76%)}
 .hero::before,.scene-panel::before{content:"";position:absolute;inset:0;pointer-events:none;background-image:linear-gradient(#b69aff0d 1px,transparent 1px),linear-gradient(90deg,#b69aff0d 1px,transparent 1px);background-size:42px 42px;mask-image:linear-gradient(90deg,transparent,#000 70%)}
@@ -96,16 +97,34 @@ section.content{padding:clamp(70px,9vw,140px) 0;border-top:1px solid #ffffff0e;p
 @keyframes float{50%{transform:translateY(-8px)}}
 @media(max-width:850px){
  .nav{height:66px}.links{display:none;position:absolute;top:66px;left:0;right:0;background:#141024;padding:20px 5vw;flex-direction:column;align-items:stretch;gap:17px;border-bottom:1px solid var(--line)}
- .links.open{display:flex}.menu{display:block}.nav>.pill{display:none}
+ .links.open{display:flex}.links .mobile-source{display:inline-flex}.menu{display:block}.nav>.pill{display:none}
  .hero{min-height:auto}.hero-grid{grid-template-columns:1fr;gap:0}.hero-copy{padding:48px 0 0}.hero-visual{min-height:360px;aspect-ratio:1.2}
  .hero h1{font-size:clamp(58px,12vw,100px)}.hero-foot{display:none}.pause{bottom:12px}
  .feature-grid{grid-template-columns:1fr 1fr}.demo-layout,.steps{grid-template-columns:1fr}
 }
 @media(max-width:540px){.wrap{width:calc(100% - 32px)}.brand{font-size:18px}.hero-visual{min-height:290px}.hero-copy{padding-top:35px}.feature-grid{grid-template-columns:1fr}.scene-panel{min-height:290px}.privacy{align-items:flex-start}.card-art{height:115px}.pill{padding:11px 15px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation:none!important;transition:none!important}.js-reveal .reveal{opacity:1;transform:none}}
+
+/* Motion enhancements preserve native scrolling and visible content without JavaScript. */
+.scroll-progress{position:fixed;z-index:30;top:0;left:0;height:3px;width:100%;background:linear-gradient(90deg,#a68aff,#7cf5d5);transform:scaleX(0);transform-origin:left;pointer-events:none}
+.ambient-particles{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:0}
+.ambient-particles i{position:absolute;width:3px;height:3px;border-radius:50%;background:#b9a2ff;box-shadow:0 0 12px #b69aff;opacity:.35;animation:drift 7s ease-in-out infinite}
+@keyframes drift{50%{transform:translate3d(9px,-14px,0);opacity:.85}}
+.hero-copy,.hero-visual,.hero-foot{position:relative}
+.hero-foot{position:absolute}
+.card{transform-style:preserve-3d;will-change:transform}
+.card-art{transform:translateZ(18px)}
+.links a[aria-current="location"]{color:var(--mint)}
+html.lenis,html.lenis body{height:auto}
+.lenis.lenis-smooth{scroll-behavior:auto!important}
+.lenis.lenis-smooth [data-lenis-prevent]{overscroll-behavior:contain}
+body.paused *{animation-play-state:paused!important}
+@media(prefers-reduced-motion:reduce){.scroll-progress,.ambient-particles{display:none}.card{will-change:auto}}
 </style>
+<link rel="stylesheet" href="experience.css">
 </head>
 <body>
+<div class="scroll-progress" aria-hidden="true"></div>
 <header class="top">
  <div class="wrap nav">
   <a class="brand" href="#home" aria-label="GazeControl home">
@@ -114,7 +133,7 @@ section.content{padding:clamp(70px,9vw,140px) 0;border-top:1px solid #ffffff0e;p
   </a>
   <nav class="links" id="nav-links" aria-label="Main navigation">
    <a href="#features">Features</a><a href="#experience">Experience</a><a href="#workflow">How it works</a>
-   <a class="pill ghost" href="https://github.com/dxt-vikas10/GazeControl-AI">GitHub source ↗</a>
+   <a class="pill ghost mobile-source" href="https://github.com/dxt-vikas10/GazeControl-AI">GitHub source ↗</a>
   </nav>
   <a class="pill ghost" href="https://github.com/dxt-vikas10/GazeControl-AI">GitHub source ↗</a>
   <button class="menu" aria-expanded="false" aria-controls="nav-links">Menu</button>
@@ -122,6 +141,7 @@ section.content{padding:clamp(70px,9vw,140px) 0;border-top:1px solid #ffffff0e;p
 </header>
 <main>
 <section class="hero" id="home">
+ <div class="ambient-particles" aria-hidden="true"></div>
  <div class="wrap hero-grid">
   <div class="hero-copy">
    <div class="kicker"><i></i> Hands-free interaction</div>
@@ -205,8 +225,10 @@ section.content{padding:clamp(70px,9vw,140px) 0;border-top:1px solid #ffffff0e;p
   <div class="closing"><div class="kicker"><i></i> Open project</div><h2>Explore <span class="gradient">GazeControl AI.</span></h2><p>Visit the repository for the current Python project, setup instructions and development roadmap.</p><a class="pill primary" href="https://github.com/dxt-vikas10/GazeControl-AI">View GitHub repository ↗</a></div>
  </div>
 </section>
+<div id="experience-root"></div>
 </main>
 <footer class="wrap foot"><span>GazeControl AI · Interface study</span><a href="#home">Back to top ↑</a></footer>
+<script src="motion-libs.js"></script>
 <script>
 (() => {
 'use strict';
@@ -383,7 +405,7 @@ function setupSoftware(el, oldCanvas){
   paint=now;cx+=(tx-cx)*.12;cy+=(ty-cy)*.12;
   ctx.clearRect(0,0,w,h);
   const scale=Math.min(1,(w/Math.max(1,h))/.98);
-  const base=mul(transform(0,0,0,1,1,1,rx+cy*.13,ry+cx*.19,0),transform(0,paused?0:Math.sin(t*.8)*.035,0,scale,scale,scale));
+  const base=mul(transform(0,0,0,1,1,1,rx+cy*.13,ry+cx*.19+(paused?0:Math.sin(t*.48)*.12),0),transform(0,paused?0:Math.sin(t*.8)*.035,0,scale,scale,scale));
   const faces=[];
   projectMesh(ball,mul(base,transform(0,0,0,1.28,.91,.87)),0,faces);
   const poses=[[0,0,.46,1.03,.82,1,0,0,0],[0,0,.13,1,.82,1,.06,.05,.12],[0,0,-.12,1,.85,1,.18,.18,-.1],[0,0,-.25,1,.86,1,-.13,.25,.12]];
@@ -456,7 +478,7 @@ function setupScene(el){
    if(!paused)t+=dt;
    curX+=(targetX-curX)*.08;curY+=(targetY-curY)*.08;
    gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.uniform1f(time,t);
-   const rig=transform(0,0,0,1,1,1,rotX+curY*.13,rotY+curX*.19,0);
+   const rig=transform(0,0,0,1,1,1,rotX+curY*.13,rotY+curX*.19+(paused?0:Math.sin(t*.48)*.12),0);
    const aspect=el.clientWidth/Math.max(1,el.clientHeight);
    const scale=Math.min(1,aspect/.98);
    const base=mul(rig,transform(0,paused?0:Math.sin(t*.8)*.035,0,scale,scale,scale));
@@ -504,12 +526,70 @@ selectStep(0);
 const menu=document.querySelector('.menu'),links=document.getElementById('nav-links');
 menu.addEventListener('click',()=>{const open=links.classList.toggle('open');menu.setAttribute('aria-expanded',String(open));});
 links.querySelectorAll('a').forEach(a=>a.addEventListener('click',()=>{links.classList.remove('open');menu.setAttribute('aria-expanded','false');}));
-if('IntersectionObserver' in window&&!reduced.matches){
- document.documentElement.classList.add('js-reveal');
- const observer=new IntersectionObserver(entries=>entries.forEach(e=>{if(e.isIntersecting){e.target.classList.add('seen');observer.unobserve(e.target);}}),{threshold:.08});
- document.querySelectorAll('.reveal').forEach(el=>observer.observe(el));
+
+const particles=document.querySelector('.ambient-particles');
+for(let i=0;i<22;i++){
+ const dot=document.createElement('i');
+ dot.style.left=(45+(i*37)%54)+'%';dot.style.top=(8+(i*23)%82)+'%';
+ dot.style.animationDelay=-(i*.43)+'s';dot.style.opacity=String(.15+(i%4)*.1);particles.append(dot);
+}
+if(window.gsap&&window.ScrollTrigger&&!reduced.matches){
+ const gsap=window.gsap,ST=window.ScrollTrigger;
+ gsap.registerPlugin(ST);
+ const lenis=window.Lenis?new window.Lenis({duration:1.05,smoothWheel:true,anchors:false}):null;
+ const tick=time=>lenis?.raf(time*1000);
+ if(lenis){gsap.ticker.add(tick);lenis.on('scroll',ST.update);gsap.ticker.lagSmoothing(0);}
+ const intro=gsap.timeline({defaults:{ease:'power3.out'}})
+   .from('.hero-copy .kicker',{y:14,opacity:0,duration:.55})
+   .from('.hero-copy h1',{y:32,opacity:0,duration:.85},'-=.25')
+   .from('.hero-copy p,.hero-copy .actions',{y:18,opacity:0,duration:.55,stagger:.1},'-=.4')
+   .from('.hero-visual',{scale:.92,opacity:0,duration:.8},'-.75');
+ const effects=[];
+ effects.push(gsap.to('.scroll-progress',{scaleX:1,ease:'none',scrollTrigger:{trigger:document.body,start:'top top',end:'bottom bottom',scrub:.3}}));
+ effects.push(gsap.to('.hero-visual',{y:65,scale:.96,ease:'none',scrollTrigger:{trigger:'.hero',start:'top top',end:'bottom top',scrub:true}}));
+ document.querySelectorAll('.content .section-head,.closing,.privacy').forEach(el=>{
+   effects.push(gsap.from(el,{y:30,opacity:0,duration:.75,ease:'power2.out',scrollTrigger:{trigger:el,start:'top 92%',once:true}}));
+ });
+ document.querySelectorAll('.feature-grid,.steps,.demo-layout').forEach(el=>{
+   const children=el.classList.contains('feature-grid')?el.querySelectorAll('.card'):el.children;
+   effects.push(gsap.from(children,{y:32,opacity:0,duration:.7,stagger:.12,ease:'power2.out',scrollTrigger:{trigger:el,start:'top 90%',once:true}}));
+ });
+ const tilt=[];
+ if(matchMedia('(pointer:fine)').matches){
+  document.querySelectorAll('.card').forEach(el=>{
+   const x=gsap.quickTo(el,'rotationY',{duration:.3,ease:'power2.out'});
+   const y=gsap.quickTo(el,'rotationX',{duration:.3,ease:'power2.out'});
+   const move=e=>{if(paused)return;const r=el.getBoundingClientRect();x(((e.clientX-r.left)/r.width-.5)*9);y(-((e.clientY-r.top)/r.height-.5)*9);};
+   const leave=()=>{x(0);y(0);};
+   gsap.set(el,{transformPerspective:850});el.addEventListener('pointermove',move);el.addEventListener('pointerleave',leave);tilt.push(leave);
+  });
+ }
+ document.querySelectorAll('.hero a[href^="#"],.links a[href^="#"],.brand,.foot a[href^="#"]').forEach(a=>a.addEventListener('click',e=>{
+  const target=document.querySelector(a.getAttribute('href'));
+  if(!target||!lenis||paused)return;
+  e.preventDefault();lenis.scrollTo(target,{offset:-75,onComplete:()=>{history.pushState(null,'',a.getAttribute('href'));}});
+ }));
+ const navLinks=[...document.querySelectorAll('.links a[href^="#"]')];
+ navLinks.forEach(a=>{
+  const section=document.querySelector(a.getAttribute('href'));
+  if(section)ST.create({trigger:section,start:'top 40%',end:'bottom 40%',onToggle:self=>{
+   if(self.isActive)navLinks.forEach(link=>link.setAttribute('aria-current',link===a?'location':'false'));
+  }});
+ });
+ document.querySelectorAll('[data-step]').forEach(b=>b.addEventListener('click',()=>{
+  if(!paused)gsap.fromTo('.step-detail h3,.step-detail p,.step-graphic i',{y:8,opacity:.4},{y:0,opacity:1,duration:.4,stagger:.025,overwrite:true});
+ }));
+ pause.addEventListener('click',()=>{
+  if(paused){
+   intro.pause();tilt.forEach(reset=>reset());
+   effects.forEach(effect=>effect.scrollTrigger?.disable(false));
+  }else{
+   intro.resume();effects.forEach(effect=>effect.scrollTrigger?.enable());ST.refresh();
+  }
+ });
 }
 })();
 </script>
+<script src="experience.js" defer></script>
 </body>
 </html>
