@@ -1,0 +1,426 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0b0914">
+<meta name="description" content="GazeControl AI explores hands-free computer interaction through local webcam-based eye tracking.">
+<title>GazeControl AI — The gaze interface</title>
+<style>
+:root{color-scheme:dark;--bg:#0b0914;--panel:#151222;--line:#312b47;--text:#f3efff;--muted:#aaa3bc;--violet:#b69aff;--mint:#7cf5d5;--max:1440px;font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;font-synthesis:none;scroll-behavior:smooth}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);overflow-x:hidden}
+a{color:inherit;text-decoration:none}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(--mint);outline-offset:5px}
+button:disabled{opacity:.5}
+.wrap{width:min(var(--max),calc(100% - 9vw));margin:auto}
+.top{position:sticky;top:0;z-index:20;background:#0b0914d9;backdrop-filter:blur(20px);border-bottom:1px solid #ffffff12}
+.nav{height:76px;display:flex;align-items:center;justify-content:space-between;gap:24px}
+.brand{display:flex;align-items:center;gap:12px;font-weight:760;font-size:20px;letter-spacing:-1px;white-space:nowrap}
+.brand-mark{width:40px;height:40px;display:grid;place-items:center;border-radius:13px;background:linear-gradient(145deg,#ad8dff30,#76f8d510);border:1px solid #9e84ed66;box-shadow:inset 0 1px 0 #fff3,0 0 24px #8e63ff22}
+.brand-mark svg{width:27px}
+.brand small{font-size:10px;letter-spacing:1.5px;color:var(--violet);margin-left:3px}
+.links{display:flex;align-items:center;gap:32px;color:#c0b9d2;font-size:14px;font-weight:550}
+.links a:hover,.foot a:hover{color:var(--mint)}
+.pill{border:1px solid #65548d;border-radius:100px;display:inline-flex;align-items:center;justify-content:center;gap:10px;padding:12px 20px;font-size:14px;font-weight:650;transition:transform .2s,box-shadow .2s,background .2s}
+.pill:hover{transform:translateY(-3px);box-shadow:0 8px 28px #8e68ff40}
+.primary{background:linear-gradient(120deg,#d4c1ff,#ab8aff);color:#170c31;border-color:#d6c3ff;box-shadow:inset 0 1px 0 #fff9,0 5px 0 #6244a0,0 12px 30px #8e68ff40}
+.ghost{background:#211b35a6;color:#e8ddff}
+.menu{display:none;background:#221b36;border:1px solid var(--line);padding:9px 14px;border-radius:12px}
+.hero{position:relative;min-height:min(810px,calc(100svh - 76px));display:flex;align-items:center;isolation:isolate;overflow:hidden;background:radial-gradient(ellipse at 73% 46%,#32205d 0%,#19132d 34%,#0b0914 76%)}
+.hero::before,.scene-panel::before{content:"";position:absolute;inset:0;pointer-events:none;background-image:linear-gradient(#b69aff0d 1px,transparent 1px),linear-gradient(90deg,#b69aff0d 1px,transparent 1px);background-size:42px 42px;mask-image:linear-gradient(90deg,transparent,#000 70%)}
+.hero::after{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:radial-gradient(ellipse at 78% 78%,#3d257866,transparent 42%)}
+.hero-grid{display:grid;grid-template-columns:.92fr 1.08fr;align-items:center;position:relative;gap:10px;min-height:inherit}
+.hero-copy{position:relative;z-index:2;padding:55px 0 65px;pointer-events:none}
+.hero-copy a{pointer-events:auto}
+.kicker{display:inline-flex;align-items:center;gap:10px;color:var(--violet);font-size:11px;font-weight:750;letter-spacing:2.3px;text-transform:uppercase}
+.kicker i,.signal{width:8px;height:8px;background:var(--mint);border-radius:50%;box-shadow:0 0 14px var(--mint);display:inline-block;flex-shrink:0}
+.hero h1{font-weight:660;font-size:clamp(55px,7.6vw,124px);line-height:.9;letter-spacing:-.075em;margin:27px 0 23px}
+.hero h1 span,.gradient{background:linear-gradient(115deg,#f4eaff 2%,#b495ff 48%,#7cf5d5 100%);background-clip:text;-webkit-text-fill-color:transparent}
+.hero p{color:#c0b8d3;font-size:clamp(16px,1.45vw,21px);line-height:1.6;max-width:490px;margin:0 0 30px}
+.actions{display:flex;gap:15px;flex-wrap:wrap}
+.arrow{font-size:20px;line-height:1}
+.hero-visual{position:relative;min-width:0;align-self:stretch;display:grid;place-items:center;min-height:420px}
+.scene{position:relative;width:100%;height:100%;isolation:isolate;overflow:hidden}
+.scene canvas{display:block;width:100%;height:100%;touch-action:pan-y;cursor:grab;position:absolute;inset:0;z-index:2}
+.scene canvas:active{cursor:grabbing}
+.scene .fallback{position:absolute;inset:7%;width:86%;height:86%;z-index:1;filter:drop-shadow(0 0 28px #8152ff70);animation:float 6s ease-in-out infinite}
+.scene.gl-ready .fallback{display:none}
+.scene.gl-failed canvas{display:none}
+.scene-caption{position:absolute;bottom:8%;left:9%;z-index:3;color:#b7a4e9;font-size:10px;letter-spacing:2px;font-weight:700;pointer-events:none}
+.scene-corner{position:absolute;right:6%;top:11%;color:#bcacf4;font:10px ui-monospace,monospace;letter-spacing:1.4px;border:1px solid #aa8fff40;border-radius:30px;padding:7px 11px;z-index:3;pointer-events:none}
+.hero-foot{position:absolute;bottom:18px;left:0;color:#867a9f;font:10px ui-monospace,monospace;letter-spacing:2px}
+.pause{position:absolute;right:4.5vw;bottom:18px;border:1px solid #504264;background:#1c172b;color:#c9bddf;border-radius:20px;padding:7px 12px;font-size:11px;z-index:5}
+section.content{padding:clamp(70px,9vw,140px) 0;border-top:1px solid #ffffff0e;position:relative}
+.section-head{max-width:760px;margin-bottom:42px}
+.section-head h2,.closing h2{font-size:clamp(37px,5.2vw,78px);line-height:1.02;letter-spacing:-.065em;font-weight:620;margin:16px 0}
+.section-head p,.closing p,.card p,.step-detail p{color:var(--muted);font-size:17px;line-height:1.65}
+.feature-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;perspective:1100px}
+.card{position:relative;border:1px solid var(--line);border-radius:24px;padding:25px;overflow:hidden;background:linear-gradient(145deg,#1e1831,#12101e 70%);transition:transform .25s,border-color .25s,box-shadow .25s}
+.card:hover{transform:translateY(-6px) rotateX(2deg);border-color:#7963b1;box-shadow:0 18px 38px #0005,0 0 25px #9c72ff16}
+.card h3{font-size:25px;letter-spacing:-1px;margin:16px 0 6px}
+.card p{font-size:15px;margin:0}
+.card-art{height:145px;display:grid;place-items:center;position:relative;background:radial-gradient(ellipse,#6a42bf42,transparent 65%);overflow:hidden}
+.card-art svg{width:130px;height:130px;filter:drop-shadow(0 0 13px #986dff80);animation:float 5s ease-in-out infinite}
+.card:nth-child(2) svg{animation-delay:-1.5s}.card:nth-child(3) svg{animation-delay:-3s}
+.experience{background:radial-gradient(ellipse at 10% 50%,#21163c 0%,#0e0b19 65%)}
+.demo-layout{display:grid;grid-template-columns:1.2fr .8fr;gap:24px;align-items:stretch}
+.scene-panel{position:relative;min-height:360px;overflow:hidden;border:1px solid #514075;border-radius:26px;background:radial-gradient(ellipse at center,#34205b,#141021 70%);isolation:isolate}
+.scene-panel .scene{position:absolute;inset:0}
+.reticle{position:absolute;z-index:4;left:50%;top:50%;width:30px;height:30px;border:1px solid var(--mint);border-radius:50%;transform:translate(-50%,-50%);pointer-events:none;box-shadow:0 0 20px #72f5cd55}
+.reticle::after{content:"";position:absolute;inset:11px;border-radius:50%;background:var(--mint)}
+.demo-controls{display:flex;flex-direction:column;justify-content:center;padding:28px;border:1px solid var(--line);border-radius:26px;background:linear-gradient(145deg,#1d172d,#13111f)}
+.demo-controls h3,.step-detail h3{font-size:27px;letter-spacing:-1px;margin:12px 0}
+.demo-controls p{color:var(--muted);line-height:1.6}
+.readout{font:13px ui-monospace,monospace;color:var(--mint);background:#0c1018;border:1px solid #29483e;border-radius:12px;padding:14px;margin:10px 0 18px}
+.control-row{display:flex;gap:8px;flex-wrap:wrap}
+.control-row button{border:1px solid #594c76;background:#28203c;padding:9px 14px;border-radius:24px;font-size:13px}
+.steps{display:grid;grid-template-columns:.8fr 1.2fr;gap:24px}
+.step-list{display:grid;gap:10px}
+.step-list button{display:flex;gap:14px;align-items:center;text-align:left;border:1px solid var(--line);border-radius:15px;background:var(--panel);padding:17px;font-weight:650}
+.step-list button[aria-selected=true]{border-color:#9074dc;background:#2b2048;color:#e1d3ff}
+.step-list button span{font:12px ui-monospace,monospace;color:var(--violet)}
+.step-detail{border:1px solid var(--line);border-radius:24px;padding:32px;background:radial-gradient(ellipse at 85% 0%,#402777,#171224 65%)}
+.step-graphic{height:105px;margin-top:25px;display:flex;align-items:end;gap:8px}
+.step-graphic i{display:block;flex:1;border:1px solid #7455b8;border-radius:5px 5px 0 0;background:linear-gradient(#aa8cff,#392568);transform:skewY(-8deg)}
+.privacy{display:flex;align-items:center;gap:24px;padding:26px;border:1px solid #31564c;border-radius:23px;background:linear-gradient(120deg,#14251f,#151224);margin-top:25px}
+.privacy svg{width:40px;height:40px;flex-shrink:0;color:var(--mint)}
+.privacy h3{margin:0 0 5px}.privacy p{margin:0;color:var(--muted);line-height:1.55}
+.closing{position:relative;text-align:center;padding:80px 20px;border:1px solid #54447e;border-radius:30px;background:radial-gradient(ellipse at 50% 0%,#49317d,#1a142d 60%,#13101f);overflow:hidden}
+.closing p{max-width:600px;margin:0 auto 25px}
+.foot{padding:30px 0;color:#958aa9;font-size:13px;display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.reveal{opacity:1;transform:none}
+.js-reveal .reveal{opacity:0;transform:translateY(24px);transition:opacity .7s,transform .7s}
+.js-reveal .reveal.seen{opacity:1;transform:none}
+@keyframes float{50%{transform:translateY(-8px)}}
+@media(max-width:850px){
+ .nav{height:66px}.links{display:none;position:absolute;top:66px;left:0;right:0;background:#141024;padding:20px 5vw;flex-direction:column;align-items:stretch;gap:17px;border-bottom:1px solid var(--line)}
+ .links.open{display:flex}.menu{display:block}.nav>.pill{display:none}
+ .hero{min-height:auto}.hero-grid{grid-template-columns:1fr;gap:0}.hero-copy{padding:48px 0 0}.hero-visual{min-height:360px;aspect-ratio:1.2}
+ .hero h1{font-size:clamp(58px,12vw,100px)}.hero-foot{display:none}.pause{bottom:12px}
+ .feature-grid{grid-template-columns:1fr 1fr}.demo-layout,.steps{grid-template-columns:1fr}
+}
+@media(max-width:540px){.wrap{width:calc(100% - 32px)}.brand{font-size:18px}.hero-visual{min-height:290px}.hero-copy{padding-top:35px}.feature-grid{grid-template-columns:1fr}.scene-panel{min-height:290px}.privacy{align-items:flex-start}.card-art{height:115px}.pill{padding:11px 15px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation:none!important;transition:none!important}.js-reveal .reveal{opacity:1;transform:none}}
+</style>
+</head>
+<body>
+<header class="top">
+ <div class="wrap nav">
+  <a class="brand" href="#home" aria-label="GazeControl home">
+   <span class="brand-mark"><svg viewBox="0 0 32 32" fill="none" aria-hidden="true"><path d="M2 16Q16 1 30 16Q16 31 2 16Z" stroke="#cbb6ff" stroke-width="2"/><circle cx="16" cy="16" r="6" stroke="#7cf5d5" stroke-width="2"/><circle cx="16" cy="16" r="2" fill="#cbb6ff"/></svg></span>
+   GazeControl <small>AI</small>
+  </a>
+  <nav class="links" id="nav-links" aria-label="Main navigation">
+   <a href="#features">Features</a><a href="#experience">Experience</a><a href="#workflow">How it works</a>
+   <a class="pill ghost" href="https://github.com/dxt-vikas10/GazeControl-AI">GitHub source ↗</a>
+  </nav>
+  <a class="pill ghost" href="https://github.com/dxt-vikas10/GazeControl-AI">GitHub source ↗</a>
+  <button class="menu" aria-expanded="false" aria-controls="nav-links">Menu</button>
+ </div>
+</header>
+<main>
+<section class="hero" id="home">
+ <div class="wrap hero-grid">
+  <div class="hero-copy">
+   <div class="kicker"><i></i> Hands-free interaction</div>
+   <h1>Your eyes.<br><span>Your interface.</span></h1>
+   <p>Explore a new way to interact with your computer through webcam-based gaze tracking and deliberate eye gestures.</p>
+   <div class="actions"><a class="pill primary" href="#experience">Explore the experience <span class="arrow">↗</span></a><a class="pill ghost" href="#workflow">How it works</a></div>
+  </div>
+  <div class="hero-visual">
+   <div class="scene" data-scene>
+    <svg class="fallback" viewBox="0 0 400 400" aria-hidden="true">
+     <defs><radialGradient id="orb"><stop stop-color="#a992ff"/><stop offset=".4" stop-color="#5934bb"/><stop offset="1" stop-color="#19112e"/></radialGradient><radialGradient id="iris"><stop stop-color="#0b0914"/><stop offset=".25" stop-color="#0b0914"/><stop offset=".3" stop-color="#9cfce1"/><stop offset=".65" stop-color="#845bff"/><stop offset="1" stop-color="#1a1038"/></radialGradient></defs>
+     <g fill="none" stroke="#9d80ff" opacity=".5"><ellipse cx="200" cy="200" rx="192" ry="75" transform="rotate(-30 200 200)"/><ellipse cx="200" cy="200" rx="178" ry="145" transform="rotate(35 200 200)" stroke-dasharray="3 7"/><circle cx="200" cy="200" r="155"/></g>
+     <ellipse cx="200" cy="200" rx="145" ry="108" fill="url(#orb)" stroke="#b19aff"/>
+     <circle cx="200" cy="200" r="80" fill="url(#iris)" stroke="#b6a1ff" stroke-width="2"/>
+     <g stroke="#bba5ff" opacity=".5"><path d="M200 121V148M200 252V279M121 200H148M252 200H279"/></g>
+     <ellipse cx="164" cy="156" rx="18" ry="8" fill="#efe6ff" opacity=".7" transform="rotate(-25 164 156)"/>
+    </svg>
+    <canvas aria-label="Interactive 3D optical eye model" role="img"></canvas>
+   </div>
+   <span class="scene-corner">OPTICAL MODEL / 01</span>
+   <span class="scene-caption">MOVE OR DRAG TO EXPLORE</span>
+  </div>
+  <span class="hero-foot">GAZECONTROL AI / INTERFACE STUDY</span>
+ </div>
+ <button class="pause" type="button" aria-pressed="false">Pause motion</button>
+</section>
+
+<section class="content" id="features">
+ <div class="wrap reveal">
+  <div class="section-head"><div class="kicker"><i></i> Capabilities</div><h2>Control at the <span class="gradient">speed of sight.</span></h2><p>GazeControl AI is designed around three connected capabilities for a hands-free desktop experience.</p></div>
+  <div class="feature-grid">
+   <article class="card"><div class="card-art"><svg viewBox="0 0 120 120" fill="none" aria-hidden="true"><ellipse cx="60" cy="60" rx="47" ry="29" stroke="#a88bff" stroke-width="2"/><circle cx="60" cy="60" r="21" stroke="#7cf5d5" stroke-width="2"/><circle cx="60" cy="60" r="8" fill="#a88bff"/><path d="M60 12v14M60 94v14M8 60h10M102 60h10" stroke="#a88bff"/></svg></div><h3>Gaze tracking</h3><p>Estimate eye position from webcam facial landmarks and map it to screen coordinates.</p></article>
+   <article class="card"><div class="card-art"><svg viewBox="0 0 120 120" fill="none" aria-hidden="true"><path d="M60 9 104 34 60 60 16 34Z" fill="#7d60c744" stroke="#b99dff" stroke-width="2"/><path d="M16 34v45l44 26V60Z" fill="#33255c" stroke="#a88bff" stroke-width="2"/><path d="M60 60 104 34v45l-44 26Z" fill="#503895" stroke="#b99dff" stroke-width="2"/><path d="m41 53 16 10-7 9 25-7-14-8 5-10" stroke="#7cf5d5" stroke-width="2"/></svg></div><h3>Intentional clicks</h3><p>Use deliberate eye closures for clicks and a dedicated mode for scrolling.</p></article>
+   <article class="card"><div class="card-art"><svg viewBox="0 0 120 120" fill="none" aria-hidden="true"><circle cx="60" cy="60" r="42" stroke="#a88bff" stroke-width="2"/><circle cx="60" cy="60" r="29" stroke="#8462d6" stroke-dasharray="3 5"/><circle cx="60" cy="60" r="13" stroke="#7cf5d5" stroke-width="2"/><path d="M60 8v34M60 78v34M8 60h34M78 60h34" stroke="#b79aff" stroke-width="2"/></svg></div><h3>Calibration</h3><p>Align gaze measurements with your screen and smooth movement for a steadier pointer.</p></article>
+  </div>
+ </div>
+</section>
+
+<section class="content experience" id="experience">
+ <div class="wrap reveal">
+  <div class="section-head"><div class="kicker"><i></i> Interactive study</div><h2>Explore the <span class="gradient">gaze model.</span></h2><p>Move your pointer over the optical model to see a simulated gaze target. This browser demo does not access your camera.</p></div>
+  <div class="demo-layout">
+   <div class="scene-panel" id="demo-stage">
+    <div class="scene" data-scene>
+     <svg class="fallback" viewBox="0 0 400 400" aria-hidden="true"><defs><radialGradient id="demo-orb"><stop stop-color="#9f80ff"/><stop offset="1" stop-color="#21133e"/></radialGradient></defs><g fill="none" stroke="#9d80ff" opacity=".7"><circle cx="200" cy="200" r="157" stroke-dasharray="3 8"/><ellipse cx="200" cy="200" rx="187" ry="81" transform="rotate(-25 200 200)"/></g><ellipse cx="200" cy="200" rx="140" ry="105" fill="url(#demo-orb)" stroke="#c2acff"/><circle cx="200" cy="200" r="65" fill="#7853e3" stroke="#a4f9dc" stroke-width="3"/><circle cx="200" cy="200" r="25" fill="#100a25"/></svg>
+     <canvas aria-label="Simulated 3D gaze model" role="img"></canvas>
+    </div>
+    <span class="reticle" aria-hidden="true"></span>
+   </div>
+   <div class="demo-controls">
+    <div class="kicker"><i></i> Simulation</div><h3>Pointer coordinates</h3>
+    <p>Drag the model to rotate it, or move across the stage to change the simulated target.</p>
+    <div class="readout" id="coordinates" aria-live="off">X 50% · Y 50%</div>
+    <div class="control-row"><button id="center" type="button">Center target</button><button id="reset" type="button">Reset rotation</button></div>
+   </div>
+  </div>
+ </div>
+</section>
+
+<section class="content" id="workflow">
+ <div class="wrap reveal">
+  <div class="section-head"><div class="kicker"><i></i> Workflow</div><h2>From gaze to <span class="gradient">action.</span></h2><p>The intended desktop workflow combines local camera processing, calibration and optional input control.</p></div>
+  <div class="steps">
+   <div class="step-list" role="tablist" aria-label="Workflow steps" aria-orientation="vertical">
+    <button role="tab" aria-selected="true" aria-controls="step-panel" data-step="0"><span>01</span> Camera preview</button>
+    <button role="tab" aria-selected="false" aria-controls="step-panel" data-step="1"><span>02</span> Eye landmarks</button>
+    <button role="tab" aria-selected="false" aria-controls="step-panel" data-step="2"><span>03</span> Screen calibration</button>
+    <button role="tab" aria-selected="false" aria-controls="step-panel" data-step="3"><span>04</span> Desktop control</button>
+   </div>
+   <div class="step-detail" id="step-panel" role="tabpanel" tabindex="0">
+    <div class="kicker">Workflow detail</div><h3 id="step-title">Camera preview</h3><p id="step-text">Start the local webcam preview and position your face in view. Camera permissions depend on your operating system.</p>
+    <div class="step-graphic" aria-hidden="true"></div>
+   </div>
+  </div>
+  <div class="privacy"><svg viewBox="0 0 40 40" fill="none" aria-hidden="true"><path d="M20 3 34 9v10c0 9-7 14-14 18C13 33 6 28 6 19V9Z" stroke="currentColor" stroke-width="2"/><path d="m13 20 5 5 10-12" stroke="currentColor" stroke-width="2"/></svg><div><h3>Privacy by design</h3><p>The desktop project is designed to process camera frames locally. This website's interactive study uses pointer input only.</p></div></div>
+ </div>
+</section>
+
+<section class="content">
+ <div class="wrap reveal">
+  <div class="closing"><div class="kicker"><i></i> Open project</div><h2>Explore <span class="gradient">GazeControl AI.</span></h2><p>Visit the repository for the current Python project, setup instructions and development roadmap.</p><a class="pill primary" href="https://github.com/dxt-vikas10/GazeControl-AI">View GitHub repository ↗</a></div>
+ </div>
+</section>
+</main>
+<footer class="wrap foot"><span>GazeControl AI · Interface study</span><a href="#home">Back to top ↑</a></footer>
+<script>
+(() => {
+'use strict';
+const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+let paused=reduced.matches;
+const models=[];
+const pause=document.querySelector('.pause');
+function updatePause(){pause.textContent=paused?'Resume motion':'Pause motion';pause.setAttribute('aria-pressed',String(paused));document.body.classList.toggle('paused',paused);}
+updatePause();
+pause.addEventListener('click',()=>{paused=!paused;updatePause();});
+reduced.addEventListener('change',e=>{paused=e.matches;updatePause();});
+
+const vertex = `
+attribute vec3 aPosition;
+attribute vec3 aNormal;
+uniform mat4 uModel;
+uniform mat4 uView;
+uniform mat4 uProjection;
+varying vec3 vLocal;
+varying vec3 vNormal;
+varying vec3 vWorld;
+void main(){
+ vec4 world=uModel*vec4(aPosition,1.0);
+ vLocal=aPosition;
+ vNormal=normalize(mat3(uModel)*aNormal);
+ vWorld=world.xyz;
+ gl_Position=uProjection*uView*world;
+}`;
+const fragment = `
+precision highp float;
+varying vec3 vLocal;
+varying vec3 vNormal;
+varying vec3 vWorld;
+uniform float uKind;
+uniform float uTime;
+void main(){
+ vec3 n=normalize(vNormal);
+ vec3 eye=normalize(vec3(0.0,0.0,5.4)-vWorld);
+ vec3 light=normalize(vec3(-2.5,3.5,4.0)-vWorld);
+ float diffuse=max(dot(n,light),0.0);
+ float fres=pow(1.0-max(dot(n,eye),0.0),2.4);
+ float spec=pow(max(dot(reflect(-light,n),eye),0.0),46.0);
+ vec3 col;
+ if(uKind<0.5){
+   vec3 p=normalize(vLocal);
+   float r=length(p.xy);
+   float ang=atan(p.y,p.x);
+   col=mix(vec3(.085,.045,.20),vec3(.32,.22,.58),diffuse)+fres*vec3(.38,.22,.80)+spec*vec3(.8,.72,1.);
+   if(p.z>0.0 && r<.60){
+     float spokes=.5+.5*sin(ang*93.+sin(ang*31.)*3.+r*24.);
+     float fine=.5+.5*sin(ang*151.-r*31.);
+     float bands=.5+.5*sin(r*110.);
+     vec3 iris=mix(vec3(.22,.07,.62),vec3(.43,.85,.78),spokes*.55+fine*.23);
+     iris*=.7+.3*bands;
+     iris+=vec3(.18,.08,.4)*smoothstep(.54,.59,r);
+     float pupil=smoothstep(.20,.23,r);
+     col=mix(vec3(.015,.008,.045),iris,pupil);
+     col+=spec*vec3(.8,.8,1.)*.7;
+   }
+ } else if(uKind<1.5){
+   col=vec3(.23,.11,.65)*(.35+diffuse)+vec3(.46,.26,.95)*fres+spec*vec3(.8,.7,1.);
+ } else {
+   col=vec3(.25,.95,.78)*(.55+diffuse*.45)+fres*.25;
+ }
+ gl_FragColor=vec4(pow(max(col,vec3(0.)),vec3(.82)),1.);
+}`;
+
+function mul(a,b){
+ const c=new Float32Array(16);
+ for(let j=0;j<4;j++)for(let i=0;i<4;i++)for(let k=0;k<4;k++)c[j*4+i]+=a[k*4+i]*b[j*4+k];
+ return c;
+}
+function identity(){return new Float32Array([1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1]);}
+function transform(x,y,z,sx,sy,sz,rx=0,ry=0,rz=0){
+ const cx=Math.cos(rx),ax=Math.sin(rx),cy=Math.cos(ry),ay=Math.sin(ry),cz=Math.cos(rz),az=Math.sin(rz);
+ const X=new Float32Array([1,0,0,0,0,cx,ax,0,0,-ax,cx,0,0,0,0,1]);
+ const Y=new Float32Array([cy,0,-ay,0,0,1,0,0,ay,0,cy,0,0,0,0,1]);
+ const Z=new Float32Array([cz,az,0,0,-az,cz,0,0,0,0,1,0,0,0,0,1]);
+ const S=identity();S[0]=sx;S[5]=sy;S[10]=sz;
+ const T=identity();T[12]=x;T[13]=y;T[14]=z;
+ return mul(T,mul(Z,mul(Y,mul(X,S))));
+}
+function perspective(aspect){
+ const f=1/Math.tan(Math.PI/8),n=.1,far=60;
+ return new Float32Array([f/aspect,0,0,0,0,f,0,0,0,0,(far+n)/(n-far),-1,0,0,2*far*n/(n-far),0]);
+}
+function sphere(rows=48,cols=80){
+ const p=[],n=[],idx=[];
+ for(let i=0;i<=rows;i++)for(let j=0;j<=cols;j++){
+  const a=Math.PI*i/rows,b=2*Math.PI*j/cols;
+  const x=Math.sin(a)*Math.cos(b),y=Math.sin(a)*Math.sin(b),z=Math.cos(a);
+  p.push(x,y,z);n.push(x,y,z);
+  if(i<rows&&j<cols){const q=i*(cols+1)+j;idx.push(q,q+cols+1,q+1,q+1,q+cols+1,q+cols+2);}
+ }
+ return {p,n,idx};
+}
+function torus(radius,tube,segments=128,sides=8){
+ const p=[],n=[],idx=[];
+ for(let i=0;i<=segments;i++)for(let j=0;j<=sides;j++){
+  const a=i*2*Math.PI/segments,b=j*2*Math.PI/sides;
+  const x=Math.cos(a),y=Math.sin(a),c=Math.cos(b),s=Math.sin(b);
+  p.push((radius+tube*c)*x,(radius+tube*c)*y,tube*s);n.push(c*x,c*y,s);
+  if(i<segments&&j<sides){const q=i*(sides+1)+j;idx.push(q,q+sides+1,q+1,q+1,q+sides+1,q+sides+2);}
+ }
+ return {p,n,idx};
+}
+function setupScene(el){
+ const canvas=el.querySelector('canvas');
+ let gl;
+ try{gl=canvas.getContext('webgl',{alpha:true,antialias:true,powerPreference:'low-power'});}catch(e){}
+ if(!gl){el.classList.add('gl-failed');return;}
+ function shader(type,src){
+  const s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);
+  if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(s));return s;
+ }
+ try{
+  const prog=gl.createProgram();gl.attachShader(prog,shader(gl.VERTEX_SHADER,vertex));gl.attachShader(prog,shader(gl.FRAGMENT_SHADER,fragment));gl.linkProgram(prog);
+  if(!gl.getProgramParameter(prog,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(prog));
+  gl.useProgram(prog);
+  const pos=gl.getAttribLocation(prog,'aPosition'),norm=gl.getAttribLocation(prog,'aNormal');
+  const model=gl.getUniformLocation(prog,'uModel'),view=gl.getUniformLocation(prog,'uView'),proj=gl.getUniformLocation(prog,'uProjection'),kind=gl.getUniformLocation(prog,'uKind'),time=gl.getUniformLocation(prog,'uTime');
+  function mesh(data){
+   const p=gl.createBuffer(),n=gl.createBuffer(),i=gl.createBuffer();
+   gl.bindBuffer(gl.ARRAY_BUFFER,p);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(data.p),gl.STATIC_DRAW);
+   gl.bindBuffer(gl.ARRAY_BUFFER,n);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(data.n),gl.STATIC_DRAW);
+   gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,i);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,new Uint16Array(data.idx),gl.STATIC_DRAW);
+   return {p,n,i,count:data.idx.length};
+  }
+  const ball=mesh(sphere()),small=mesh(sphere(12,18)),rings=[mesh(torus(1.16,.013)),mesh(torus(1.38,.007)),mesh(torus(1.58,.012)),mesh(torus(1.73,.004))];
+  gl.enable(gl.DEPTH_TEST);gl.clearColor(0,0,0,0);
+  function draw(m,mat,k){
+   gl.bindBuffer(gl.ARRAY_BUFFER,m.p);gl.enableVertexAttribArray(pos);gl.vertexAttribPointer(pos,3,gl.FLOAT,false,0,0);
+   gl.bindBuffer(gl.ARRAY_BUFFER,m.n);gl.enableVertexAttribArray(norm);gl.vertexAttribPointer(norm,3,gl.FLOAT,false,0,0);
+   gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,m.i);gl.uniformMatrix4fv(model,false,mat);gl.uniform1f(kind,k);gl.drawElements(gl.TRIANGLES,m.count,gl.UNSIGNED_SHORT,0);
+  }
+  const camera=identity();camera[14]=-5.4;gl.uniformMatrix4fv(view,false,camera);
+  let targetX=0,targetY=0,rotX=0,rotY=0,curX=0,curY=0,drag=false,lx=0,ly=0,visible=true,t=0,last=0;
+  function resize(){
+   const d=Math.min(devicePixelRatio||1,1.7),w=Math.max(1,el.clientWidth),h=Math.max(1,el.clientHeight);
+   canvas.width=Math.round(w*d);canvas.height=Math.round(h*d);gl.viewport(0,0,canvas.width,canvas.height);
+   gl.uniformMatrix4fv(proj,false,perspective(w/h));
+  }
+  new ResizeObserver(resize).observe(el);resize();
+  new IntersectionObserver(es=>visible=es[0].isIntersecting).observe(el);
+  canvas.addEventListener('pointerdown',e=>{drag=true;lx=e.clientX;ly=e.clientY;canvas.setPointerCapture(e.pointerId);});
+  canvas.addEventListener('pointermove',e=>{
+   const r=canvas.getBoundingClientRect();targetX=((e.clientX-r.left)/r.width-.5)*2;targetY=((e.clientY-r.top)/r.height-.5)*2;
+   if(drag){rotY+=(e.clientX-lx)*.009;rotX=Math.max(-1.2,Math.min(1.2,rotX+(e.clientY-ly)*.009));lx=e.clientX;ly=e.clientY;}
+  });
+  canvas.addEventListener('pointerup',()=>drag=false);canvas.addEventListener('pointercancel',()=>drag=false);
+  canvas.addEventListener('pointerleave',()=>{if(!drag){targetX=0;targetY=0;}});
+  models.push({center(){targetX=targetY=0;},reset(){rotX=rotY=targetX=targetY=0;}});
+  el.classList.add('gl-ready');
+  function frame(now){
+   requestAnimationFrame(frame);
+   const dt=last?Math.min(.05,(now-last)/1000):0;last=now;
+   if(!visible||document.hidden)return;
+   if(!paused)t+=dt;
+   curX+=(targetX-curX)*.08;curY+=(targetY-curY)*.08;
+   gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.uniform1f(time,t);
+   const rig=transform(0,0,0,1,1,1,rotX+curY*.13,rotY+curX*.19,0);
+   const aspect=el.clientWidth/Math.max(1,el.clientHeight);
+   const scale=Math.min(1,aspect/.98);
+   const base=mul(rig,transform(0,paused?0:Math.sin(t*.8)*.035,0,scale,scale,scale));
+   draw(ball,mul(base,transform(0,0,0,1.28,.91,.87)),0);
+   draw(rings[0],mul(base,transform(0,0,.46,1.03,.82,1,0,0,0)),1);
+   draw(rings[1],mul(base,transform(0,0,.13,1,.82,1,.06,.05,.12)),1);
+   draw(rings[2],mul(base,transform(0,0,-.12,1,.85,1,.18,.18,-.1)),1);
+   draw(rings[3],mul(base,transform(0,0,-.25,1,.86,1,-.13,.25,.12)),2);
+   for(let i=0;i<9;i++){
+    const a=i*2*Math.PI/9+t*.16;
+    const x=Math.cos(a)*1.66,y=Math.sin(a)*1.36,z=-.12+Math.sin(a*2)*.14;
+    draw(small,mul(base,transform(x,y,z,.026,.026,.026)),i%3===0?2:1);
+   }
+  }
+  requestAnimationFrame(frame);
+ }catch(e){el.classList.add('gl-failed');}
+}
+document.querySelectorAll('[data-scene]').forEach(setupScene);
+
+const stage=document.getElementById('demo-stage'),reticle=stage.querySelector('.reticle'),out=document.getElementById('coordinates');
+function target(x,y){
+ x=Math.max(0,Math.min(100,x));y=Math.max(0,Math.min(100,y));
+ reticle.style.left=x+'%';reticle.style.top=y+'%';out.textContent='X '+Math.round(x)+'% · Y '+Math.round(y)+'%';
+}
+stage.addEventListener('pointermove',e=>{const r=stage.getBoundingClientRect();target((e.clientX-r.left)/r.width*100,(e.clientY-r.top)/r.height*100);});
+document.getElementById('center').addEventListener('click',()=>{target(50,50);models.forEach(m=>m.center());});
+document.getElementById('reset').addEventListener('click',()=>{target(50,50);models.forEach(m=>m.reset());});
+const steps=[
+ ['Camera preview','Start the local webcam preview and position your face in view. Camera permissions depend on your operating system.'],
+ ['Eye landmarks','The desktop application can use facial landmarks to estimate iris position and eyelid openness.'],
+ ['Screen calibration','Look at the calibration targets to map your gaze measurements to screen coordinates.'],
+ ['Desktop control','Enable pointer movement after calibration. Use deliberate gestures for clicks and the emergency stop to end control.']
+];
+const bars=document.querySelector('.step-graphic');
+function selectStep(i){
+ document.querySelectorAll('[data-step]').forEach((b,j)=>{b.setAttribute('aria-selected',String(i===j));b.tabIndex=i===j?0:-1;});
+ document.getElementById('step-title').textContent=steps[i][0];document.getElementById('step-text').textContent=steps[i][1];
+ bars.replaceChildren(...Array.from({length:18},(_,j)=>{const b=document.createElement('i');b.style.height=(25+((j*17+i*23)%75))+'%';return b;}));
+}
+document.querySelectorAll('[data-step]').forEach((b,i)=>{
+ b.addEventListener('click',()=>selectStep(i));
+ b.addEventListener('keydown',e=>{if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();const next=(i+(e.key==='ArrowDown'?1:3))%4;selectStep(next);document.querySelector('[data-step="'+next+'"]').focus();}});
+});
+selectStep(0);
+const menu=document.querySelector('.menu'),links=document.getElementById('nav-links');
+menu.addEventListener('click',()=>{const open=links.classList.toggle('open');menu.setAttribute('aria-expanded',String(open));});
+links.querySelectorAll('a').forEach(a=>a.addEventListener('click',()=>{links.classList.remove('open');menu.setAttribute('aria-expanded','false');}));
+if('IntersectionObserver' in window&&!reduced.matches){
+ document.documentElement.classList.add('js-reveal');
+ const observer=new IntersectionObserver(entries=>entries.forEach(e=>{if(e.isIntersecting){e.target.classList.add('seen');observer.unobserve(e.target);}}),{threshold:.08});
+ document.querySelectorAll('.reveal').forEach(el=>observer.observe(el));
+}
+})();
+</script>
+</body>
+</html>
