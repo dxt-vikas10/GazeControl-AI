@@ -1,7 +1,7 @@
 import tempfile
 import unittest
 from pathlib import Path
-from gaze_control.core import BlinkDetector, Calibration, Smoother, median_point
+from gaze_control.core import BlinkDetector, Calibration, Smoother, median_point, expand_horizontal
 from gaze_control.tracking import eye_measurement
 
 
@@ -39,6 +39,13 @@ class CoreTests(unittest.TestCase):
         self.assertAlmostEqual(s.update((1, 0.5))[0], 0.55)
         with self.assertRaises(ValueError):
             Smoother(deadzone=-1)
+
+    def test_horizontal_reach(self):
+        self.assertEqual(expand_horizontal(0.5), 0.5)
+        self.assertLess(expand_horizontal(0.2, 2.3), expand_horizontal(0.2, 1.0))
+        self.assertEqual(expand_horizontal(0.1, 3.0), 0)
+        self.assertEqual(expand_horizontal(0.9, 1.0, 3.0), 1)
+        self.assertAlmostEqual(expand_horizontal(0.2, 1.0, 1.0), 0.2)
 
     def test_blink(self):
         b = BlinkDetector()
