@@ -85,12 +85,11 @@ def run(camera_index=0):
                     clicked = blink.update(openness, now) if not scrolling else False
                     if openness >= blink.threshold:
                         x, y = smooth.update(calibration.map(gaze))
-                        px, py = round(x * (width - 1)), round(y * (height - 1))
-                        if (px < 3 or px > width - 4) and (py < 3 or py > height - 4):
-                            enabled = False
-                            blink.reset()
-                            message = "Corner stop. Press F8 to resume"
-                        elif scrolling:
+                        # Keep noisy gaze estimates away from screen edges. F8 pauses
+                        # control and the global F9 shortcut stops the application.
+                        px = round(max(0.02, min(0.98, x)) * (width - 1))
+                        py = round(max(0.02, min(0.98, y)) * (height - 1))
+                        if scrolling:
                             blink.reset()
                             if now - last_scroll > 0.18 and (y < 0.2 or y > 0.8):
                                 desktop.scroll(1 if y < 0.2 else -1)
