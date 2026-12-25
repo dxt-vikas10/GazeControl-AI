@@ -10,6 +10,16 @@ def clamp(value, low=0.0, high=1.0):
     return max(low, min(high, value))
 
 
+def expand_horizontal(x, left_gain=1.8, right_gain=1.3):
+    """Extend edge reach while keeping small movements near the center unchanged."""
+    x = clamp(x)
+    if x < 0.38:
+        return clamp(0.38 - (0.38 - x) * left_gain)
+    if x > 0.62:
+        return clamp(0.62 + (x - 0.62) * right_gain)
+    return x
+
+
 class Smoother:
     def __init__(self, alpha=0.25, deadzone=0.0):
         if not 0 < alpha <= 1:

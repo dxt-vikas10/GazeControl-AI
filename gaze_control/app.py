@@ -4,7 +4,7 @@ from pathlib import Path
 import time
 import sys
 
-from .core import BlinkDetector, Calibration, Smoother, median_point
+from .core import BlinkDetector, Calibration, Smoother, median_point, expand_horizontal
 from .tracking import Tracker
 from .input_control import Desktop
 
@@ -41,7 +41,9 @@ def run(camera_index=0):
         # Lower levels reduce jitter while preserving the full calibrated range.
         alphas = (0.035, 0.055, 0.08, 0.12, 0.18)
         sensitivity = 2
-        smooth = Smoother(alphas[sensitivity - 1], deadzone=0.006)
+        reach_gains = (1.0, 1.3, 1.8, 2.3, 3.0)
+        left_reach, right_reach = 2, 1
+        smooth = Smoother(alphas[sensitivity - 1], deadzone=0.004)
         blink = BlinkDetector()
         enabled = False
         calibrating = False
@@ -87,11 +89,12 @@ def run(camera_index=0):
                     # Keep the pointer fixed while eyes are closed for a click.
                     clicked = blink.update(openness, now) if not scrolling else False
                     if openness >= blink.threshold:
-                        x, y = smooth.update(calibration.map(gaze))
-                        # Keep noisy gaze estimates away from screen edges. F8 pauses
-                        # control and the global F9 shortcut stops the application.
-                        px = round(max(0.02, min(0.98, x)) * (width - 1))
-                        py = round(max(0.02, min(0.98, y)) * (height - 1))
+                        x, y = calibration.map(gaze)
+                        x = expand_horizontal(x, reach_gains[left_reach], reach_gains[right_reach])
+                        x, y = smooth.update((x, y))
+                        # F8 pauses control; F9 stops the application globally.
+                        px = round(x * (width - 1))
+                        py = round(y * (height - 1))
                         if scrolling:
                             blink.reset()
                             if now - last_scroll > 0.18 and (y < 0.2 or y > 0.8):
@@ -108,7 +111,8 @@ def run(camera_index=0):
             lines = [status + (" | face detected" if result else " | no face"),
                      "C: calibrate  F8: toggle  S: scroll  F9/Q: stop",
                      "Hold both eyes closed briefly to click",
-                     f"Sensitivity {sensitivity}/5 | - lower, + higher", message]
+                     f"Speed {sensitivity}/5 | - lower, + higher",
+                     f"Reach L:{left_reach+1}/5 R:{right_reach+1}/5 | L/R adjust", message]
             for i, line in enumerate(lines):
                 cv2.putText(frame, line, (12, 28 + i * 26), cv2.FONT_HERSHEY_SIMPLEX,
                             0.55, (70, 255, 90), 2, cv2.LINE_AA)
@@ -151,6 +155,14 @@ def run(camera_index=0):
                         print(f"Calibration failed: {exc}", file=sys.stderr)
                     calibrating = False
                     cv2.destroyWindow(calwin)
+            elif key in (ord("l"), ord("L"), ord("r"), ord("R")) and not calibrating:
+                if key in (ord("l"), ord("L")):
+                    left_reach = (left_reach + 1) % len(reach_gains)
+                    message = f"Left reach set to {left_reach+1}/5"
+                else:
+                    right_reach = (right_reach + 1) % len(reach_gains)
+                    message = f"Right reach set to {right_reach+1}/5"
+                smooth.reset()
             elif key in (ord("-"), ord("+"), ord("=")) and not calibrating:
                 sensitivity = max(1, min(5, sensitivity + (-1 if key == ord("-") else 1)))
                 smooth.alpha = alphas[sensitivity - 1]
