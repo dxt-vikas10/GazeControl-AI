@@ -1,6 +1,6 @@
 # GazeControl AI
 
-**Desktop eye-controlled mouse prototype.** The website is an interactive visual demonstration. Actual cursor control runs in the local Python application.
+**Desktop eye-controlled mouse prototype.** The website includes an opt-in, in-page gaze experiment. System cursor control runs in the local Python application.
 
 [View the 3D website](https://dxt-vikas10.github.io/GazeControl-AI/)
 
@@ -35,14 +35,18 @@ Use the launcher to select a camera and start the preview. To skip the launcher,
 
 ## Calibrate and control
 
-1. Start the webcam from the launcher and keep your head reasonably still and press **C** in the preview.
-2. Look at each yellow dot and press **Space**. Keep your eyes open briefly before pressing so the app can collect samples. **Esc** cancels calibration.
-3. After calibration, press **F8** to enable or pause cursor control. Control starts paused on every launch.
-4. Hold both eyes closed for roughly 0.35–1.5 seconds and reopen to left-click. Normal short blinks are ignored.
-5. Press **S** in the preview to toggle scroll mode. While active, look toward the top or bottom of the screen to scroll. Toggle S again to return to pointer mode.
-6. Press **F9** to stop globally, or **Q** in the preview to quit. Moving the estimated pointer into a screen corner also pauses control. Losing the face for more than 0.7 seconds pauses control until F8 is pressed again.
+1. Select camera, speed and left/right reach in the launcher. Start the webcam.
+2. Press **C** in the preview. Look at each of the nine yellow dots and press **Space** after holding your gaze briefly. Keep your head still during these points. **Esc** cancels.
+3. For optional head compensation, keep looking at the center dot while following the head-turn prompts and pressing **Space**. Press **K** to skip this stage. Inaccurate gaze calibration is rejected so you can retry.
+4. Press **F8** to enable or pause the system cursor. **F9** stops globally. Some laptops need **Fn + F8**.
+5. Hold both eyes closed for approximately 0.35–1.5 seconds and reopen to trigger the selected action. **G** cycles left click, double click, right click and drag toggle. In drag mode, repeat the gesture to release. Pausing, losing the face or stopping releases a held drag.
+6. **S** toggles scroll mode. **- / +** adjust speed, and **L / R** cycle left/right reach. These keys work with the preview focused. Settings are saved locally.
 
-Calibration is saved locally in `~/.gazecontrol-calibration.json`. Reset it from the launcher or recalibrate after changing camera position, screen or seating. Accuracy depends on lighting and head position. Single-screen coordinates are used. The system has no right-click or drag gesture.
+Calibration and preferences are stored in the user's home directory. Recalibrate after moving the camera or changing screens. Accuracy depends on lighting and individual movement. The desktop app uses one screen; multi-monitor support is not implemented.
+
+## Web gaze preview
+
+On the [website](https://dxt-vikas10.github.io/GazeControl-AI/), choose **Start live gaze** and allow the camera. Follow the nine targets, then move the green marker with your eyes within the page. The browser cannot control the operating-system cursor. MediaPipe runtime assets load from jsDelivr on demand; camera frames are processed locally. Stop camera or leave the tab to release the stream.
 
 ## Verification
 
@@ -60,4 +64,5 @@ Unit tests cover mapping, calibration persistence, smoothing, blink timing and l
 - `gaze_control/tracking.py` extracts iris and eyelid measurements.
 - `gaze_control/core.py` contains calibration, smoothing and blink logic.
 - `gaze_control/input_control.py` handles desktop input and global shortcuts.
-- `gaze_control/gui.py` provides the launcher.
+- `gaze_control/gui.py` provides the launcher and preferences.
+- `gaze_control/enhancements.py` handles calibration quality, optional head correction and settings.
