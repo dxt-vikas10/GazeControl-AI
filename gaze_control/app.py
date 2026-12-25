@@ -38,7 +38,10 @@ def run(camera_index=0):
                 calibration = Calibration.load(CALIBRATION)
             except (ValueError, OSError, TypeError):
                 print("Saved calibration is invalid. Press C to recalibrate.", file=sys.stderr)
-        smooth = Smoother()
+        # Lower levels reduce jitter while preserving the full calibrated range.
+        alphas = (0.035, 0.055, 0.08, 0.12, 0.18)
+        sensitivity = 2
+        smooth = Smoother(alphas[sensitivity - 1], deadzone=0.006)
         blink = BlinkDetector()
         enabled = False
         calibrating = False
@@ -104,7 +107,8 @@ def run(camera_index=0):
                 status += " SCROLL"
             lines = [status + (" | face detected" if result else " | no face"),
                      "C: calibrate  F8: toggle  S: scroll  F9/Q: stop",
-                     "Hold both eyes closed briefly to click", message]
+                     "Hold both eyes closed briefly to click",
+                     f"Sensitivity {sensitivity}/5 | - lower, + higher", message]
             for i, line in enumerate(lines):
                 cv2.putText(frame, line, (12, 28 + i * 26), cv2.FONT_HERSHEY_SIMPLEX,
                             0.55, (70, 255, 90), 2, cv2.LINE_AA)
@@ -147,6 +151,10 @@ def run(camera_index=0):
                         print(f"Calibration failed: {exc}", file=sys.stderr)
                     calibrating = False
                     cv2.destroyWindow(calwin)
+            elif key in (ord("-"), ord("+"), ord("=")) and not calibrating:
+                sensitivity = max(1, min(5, sensitivity + (-1 if key == ord("-") else 1)))
+                smooth.alpha = alphas[sensitivity - 1]
+                message = f"Sensitivity set to {sensitivity}/5"
             elif key in (ord("s"), ord("S")) and not calibrating:
                 scrolling = not scrolling
                 blink.reset()

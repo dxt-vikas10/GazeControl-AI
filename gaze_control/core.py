@@ -11,10 +11,13 @@ def clamp(value, low=0.0, high=1.0):
 
 
 class Smoother:
-    def __init__(self, alpha=0.25):
+    def __init__(self, alpha=0.25, deadzone=0.0):
         if not 0 < alpha <= 1:
             raise ValueError("alpha must be in (0, 1]")
+        if not 0 <= deadzone < 1:
+            raise ValueError("deadzone must be in [0, 1)")
         self.alpha = alpha
+        self.deadzone = deadzone
         self.value = None
 
     def reset(self):
@@ -23,7 +26,7 @@ class Smoother:
     def update(self, point):
         if self.value is None:
             self.value = tuple(point)
-        else:
+        elif math.dist(self.value, point) > self.deadzone:
             self.value = tuple(a + self.alpha * (b - a) for a, b in zip(self.value, point))
         return self.value
 
