@@ -216,7 +216,7 @@ body.paused *{animation-play-state:paused!important}
     <div class="step-graphic" aria-hidden="true"></div>
    </div>
   </div>
-  <div class="privacy"><svg viewBox="0 0 40 40" fill="none" aria-hidden="true"><path d="M20 3 34 9v10c0 9-7 14-14 18C13 33 6 28 6 19V9Z" stroke="currentColor" stroke-width="2"/><path d="m13 20 5 5 10-12" stroke="currentColor" stroke-width="2"/></svg><div><h3>Privacy by design</h3><p>The desktop project is designed to process camera frames locally. This website's interactive study uses pointer input only.</p></div></div>
+  <div class="privacy"><svg viewBox="0 0 40 40" fill="none" aria-hidden="true"><path d="M20 3 34 9v10c0 9-7 14-14 18C13 33 6 28 6 19V9Z" stroke="currentColor" stroke-width="2"/><path d="m13 20 5 5 10-12" stroke="currentColor" stroke-width="2"/></svg><div><h3>Privacy by design</h3><p>The desktop project is designed to process camera frames locally. The live gaze preview processes camera frames locally and moves a marker within this page.</p></div></div>
  </div>
 </section>
 
@@ -591,5 +591,6 @@ if(window.gsap&&window.ScrollTrigger&&!reduced.matches){
 })();
 </script>
 <script src="experience.js" defer></script>
+<script src="gaze-preview.js" defer></script>
 </body>
 </html>
