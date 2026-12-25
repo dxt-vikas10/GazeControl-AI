@@ -61,6 +61,7 @@ def solve3(matrix, vector):
 class Calibration:
     x: list
     y: list
+    head: dict = None
 
     @classmethod
     def fit(cls, samples):
@@ -74,14 +75,16 @@ class Calibration:
             coefficients.append(solve3(matrix, vector))
         return cls(*coefficients)
 
-    def map(self, gaze):
+    def map(self, gaze, pose=None):
+        from .enhancements import correct_head
         f = (1, *gaze)
-        return tuple(clamp(sum(a * b for a, b in zip(c, f))) for c in (self.x, self.y))
+        point = tuple(clamp(sum(a * b for a, b in zip(c, f))) for c in (self.x, self.y))
+        return correct_head(point, pose, self.head)
 
     def save(self, path):
         path = Path(path)
         temp = path.with_suffix(".tmp")
-        temp.write_text(json.dumps({"x": self.x, "y": self.y}), encoding="utf-8")
+        temp.write_text(json.dumps({"x": self.x, "y": self.y, "head": self.head}), encoding="utf-8")
         temp.replace(path)
 
     @classmethod
@@ -92,7 +95,9 @@ class Calibration:
                 isinstance(v, (int, float)) and math.isfinite(v) for v in data[key]
             ):
                 raise ValueError("Invalid calibration file")
-        return cls(data["x"], data["y"])
+        from .enhancements import valid_head
+        head = data.get("head")
+        return cls(data["x"], data["y"], head if valid_head(head) else None)
 
 
 class BlinkDetector:

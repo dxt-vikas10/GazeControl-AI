@@ -19,6 +19,28 @@ def eye_measurement(points, corners, lids, iris):
     return (horizontal, vertical), distance(top, bottom) / width
 
 
+def head_pose(points, width, height):
+    """Approximate pitch/yaw in degrees from six facial landmarks."""
+    import cv2
+    import numpy as np
+    image = np.array([points[i] for i in (1, 152, 33, 263, 61, 291)], dtype=np.float64)
+    model = np.array([(0, 0, 0), (0, 330, -65), (-225, -170, -135),
+                      (225, -170, -135), (-150, 150, -125), (150, 150, -125)], dtype=np.float64)
+    camera = np.array([[width, 0, width/2], [0, width, height/2], [0, 0, 1]], dtype=np.float64)
+    try:
+        ok, rotation, _ = cv2.solvePnP(model, image, camera, np.zeros((4, 1)),
+                                       flags=cv2.SOLVEPNP_ITERATIVE)
+        if not ok:
+            return None
+        matrix, _ = cv2.Rodrigues(rotation)
+        angles = cv2.RQDecomp3x3(matrix)[0]
+        if not all(math.isfinite(v) for v in angles[:2]):
+            return None
+        return tuple(float(v) for v in angles[:2])
+    except cv2.error:
+        return None
+
+
 class Tracker:
     def __init__(self):
         import mediapipe as mp
@@ -36,7 +58,8 @@ class Tracker:
         b = eye_measurement(points, (362, 263), (386, 374), (473, 474, 475, 476, 477))
         if a is None or b is None:
             return None
-        return tuple((a[0][i] + b[0][i]) / 2 for i in range(2)), (a[1] + b[1]) / 2
+        return (tuple((a[0][i] + b[0][i]) / 2 for i in range(2)),
+                (a[1] + b[1]) / 2, head_pose(points, width, height))
 
     def close(self):
         self.mesh.close()
