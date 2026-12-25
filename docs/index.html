@@ -313,11 +313,100 @@ function torus(radius,tube,segments=128,sides=8){
  }
  return {p,n,idx};
 }
+// CPU projection keeps the interactive 3D model usable when WebGL is disabled.
+function setupSoftware(el, oldCanvas){
+ const canvas=oldCanvas.cloneNode(false);
+ oldCanvas.replaceWith(canvas);
+ const ctx=canvas.getContext('2d');
+ if(!ctx){el.classList.add('gl-failed');return;}
+ const ball=sphere(28,56), rings=[torus(1.16,.018,72,4),torus(1.38,.012,72,4),torus(1.58,.018,72,4),torus(1.73,.009,72,4)];
+ const small=sphere(8,12);
+ let w=1,h=1,d=1,visible=true,dirty=true,drag=false,lx=0,ly=0,rx=0,ry=0,tx=0,ty=0,cx=0,cy=0,t=0,last=0,paint=0;
+ function resize(){
+  w=Math.max(1,el.clientWidth);h=Math.max(1,el.clientHeight);d=Math.min(devicePixelRatio||1,1.5);
+  canvas.width=Math.round(w*d);canvas.height=Math.round(h*d);ctx.setTransform(d,0,0,d,0,0);dirty=true;
+ }
+ new ResizeObserver(resize).observe(el);resize();
+ new IntersectionObserver(es=>{visible=es[0].isIntersecting;dirty=true;}).observe(el);
+ canvas.addEventListener('pointerdown',e=>{drag=true;lx=e.clientX;ly=e.clientY;canvas.setPointerCapture(e.pointerId);});
+ canvas.addEventListener('pointermove',e=>{
+  const r=canvas.getBoundingClientRect();tx=((e.clientX-r.left)/r.width-.5)*2;ty=((e.clientY-r.top)/r.height-.5)*2;
+  if(drag){ry+=(e.clientX-lx)*.009;rx=Math.max(-1.2,Math.min(1.2,rx+(e.clientY-ly)*.009));lx=e.clientX;ly=e.clientY;}
+  dirty=true;
+ });
+ canvas.addEventListener('pointerup',()=>drag=false);
+ canvas.addEventListener('pointercancel',()=>drag=false);
+ canvas.addEventListener('pointerleave',()=>{if(!drag){tx=ty=0;dirty=true;}});
+ models.push({center(){tx=ty=0;dirty=true;},reset(){rx=ry=tx=ty=0;dirty=true;}});
+ el.classList.remove('gl-failed');el.classList.add('gl-ready','software-ready');
+ function projectMesh(mesh,m,kind,faces){
+  const p=mesh.p,verts=[],scale=h/(2*Math.tan(Math.PI/8));
+  for(let i=0;i<p.length;i+=3){
+   const x=p[i],y=p[i+1],z=p[i+2];
+   const a=m[0]*x+m[4]*y+m[8]*z+m[12],b=m[1]*x+m[5]*y+m[9]*z+m[13],c=m[2]*x+m[6]*y+m[10]*z+m[14];
+   const f=scale/(5.4-c);
+   verts.push([w/2+a*f,h/2-b*f,c]);
+  }
+  for(let i=0;i<mesh.idx.length;i+=3){
+   const ia=mesh.idx[i],ib=mesh.idx[i+1],ic=mesh.idx[i+2],a=verts[ia],b=verts[ib],c=verts[ic];
+   const area=(b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0]);
+   if(Math.abs(area)<.12)continue;
+   const x=(p[ia*3]+p[ib*3]+p[ic*3])/3,y=(p[ia*3+1]+p[ib*3+1]+p[ic*3+1])/3,z=(p[ia*3+2]+p[ib*3+2]+p[ic*3+2])/3;
+   const nz=m[2]*x+m[6]*y+m[10]*z;
+   if(kind===0&&nz<-.04)continue;
+   const nx=m[0]*x+m[4]*y+m[8]*z,ny=m[1]*x+m[5]*y+m[9]*z;
+   const len=Math.hypot(nx,ny,nz)||1;
+   const light=Math.max(0,(-nx*.32+ny*.55+nz*.77)/len);
+   const rim=Math.pow(1-Math.min(1,Math.abs(nz/len)),2);
+   let rgb;
+   if(kind===0){
+    const r=Math.hypot(x,y);
+    if(z>0&&r<.6){
+     const angle=Math.atan2(y,x),sp=.5+.5*Math.sin(angle*93+Math.sin(angle*31)*3+r*24);
+     rgb=r<.21?[16+light*9,10+light*6,37+light*12]:[65+sp*50+light*28,55+sp*95+light*30,152+sp*85];
+    }else{
+     const glint=Math.pow(light,22)*95;
+     rgb=[35+light*57+rim*51+glint,21+light*38+rim*32+glint,72+light*85+rim*94+glint];
+    }
+   }else if(kind===2){rgb=[72+light*55,160+light*76,140+light*80];}
+   else{rgb=[73+light*70+rim*40,43+light*57+rim*34,139+light*91];}
+   const color='rgb('+rgb.map(v=>Math.min(255,Math.round(v))).join(',')+')';
+   faces.push({a,b,c,z:(a[2]+b[2]+c[2])/3,color});
+  }
+ }
+ function frame(now){
+  requestAnimationFrame(frame);
+  const dt=last?Math.min(.05,(now-last)/1000):0;last=now;
+  if(!visible||document.hidden||now-paint<33)return;
+  if(!paused)t+=dt;
+  if(paused&&!dirty&&Math.abs(cx-tx)+Math.abs(cy-ty)<.001)return;
+  paint=now;cx+=(tx-cx)*.12;cy+=(ty-cy)*.12;
+  ctx.clearRect(0,0,w,h);
+  const scale=Math.min(1,(w/Math.max(1,h))/.98);
+  const base=mul(transform(0,0,0,1,1,1,rx+cy*.13,ry+cx*.19,0),transform(0,paused?0:Math.sin(t*.8)*.035,0,scale,scale,scale));
+  const faces=[];
+  projectMesh(ball,mul(base,transform(0,0,0,1.28,.91,.87)),0,faces);
+  const poses=[[0,0,.46,1.03,.82,1,0,0,0],[0,0,.13,1,.82,1,.06,.05,.12],[0,0,-.12,1,.85,1,.18,.18,-.1],[0,0,-.25,1,.86,1,-.13,.25,.12]];
+  rings.forEach((r,i)=>projectMesh(r,mul(base,transform(...poses[i])),i===3?2:1,faces));
+  for(let i=0;i<9;i++){
+   const a=i*2*Math.PI/9+t*.16;
+   projectMesh(small,mul(base,transform(Math.cos(a)*1.66,Math.sin(a)*1.36,-.12+Math.sin(a*2)*.14,.026,.026,.026)),i%3===0?2:1,faces);
+  }
+  faces.sort((a,b)=>a.z-b.z);
+  for(const f of faces){
+   ctx.beginPath();ctx.moveTo(f.a[0],f.a[1]);ctx.lineTo(f.b[0],f.b[1]);ctx.lineTo(f.c[0],f.c[1]);ctx.closePath();
+   ctx.fillStyle=f.color;ctx.strokeStyle=f.color;ctx.lineWidth=.65;ctx.fill();ctx.stroke();
+  }
+  dirty=false;
+ }
+ requestAnimationFrame(frame);
+}
+
 function setupScene(el){
  const canvas=el.querySelector('canvas');
  let gl;
  try{gl=canvas.getContext('webgl',{alpha:true,antialias:true,powerPreference:'low-power'});}catch(e){}
- if(!gl){el.classList.add('gl-failed');return;}
+ if(!gl){setupSoftware(el,canvas);return;}
  function shader(type,src){
   const s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);
   if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(s));return s;
@@ -383,7 +472,7 @@ function setupScene(el){
    }
   }
   requestAnimationFrame(frame);
- }catch(e){el.classList.add('gl-failed');}
+ }catch(e){setupSoftware(el,canvas);}
 }
 document.querySelectorAll('[data-scene]').forEach(setupScene);
 
