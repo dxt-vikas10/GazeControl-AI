@@ -1,2 +1,5 @@
-# Phase 1 uses the Python standard library only.
-# Dependencies will be added with each feature.
+# Python 3.11 recommended. MediaPipe's legacy Face Mesh API is used.
+numpy>=1.26,<2
+opencv-contrib-python>=4.8,<4.12
+mediapipe>=0.10.14,<0.10.22
+pynput>=1.7,<2
