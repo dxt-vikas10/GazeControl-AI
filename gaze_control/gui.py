@@ -16,6 +16,9 @@ def launch():
     camera = tk.StringVar(value="0")
     ttk.Label(frame, text="Camera index").grid(sticky="w")
     ttk.Spinbox(frame, from_=0, to=10, textvariable=camera, width=8).grid(sticky="ew", pady=3)
+    control = tk.StringVar(value="Hand (finger)")
+    ttk.Label(frame, text="Control mode").grid(sticky="w")
+    ttk.Combobox(frame, textvariable=control, values=("Hand (finger)", "Eye (gaze)"), state="readonly").grid(sticky="ew", pady=3)
     prefs = Preferences.load(SETTINGS)
     speed = tk.StringVar(value=str(prefs.speed))
     left = tk.StringVar(value=str(prefs.left + 1))
@@ -46,7 +49,7 @@ def launch():
             settings.save(SETTINGS)
         except OSError as exc:
             messagebox.showwarning("Settings", f"Settings could not be saved: {exc}")
-        selected.append(index)
+        selected.append((index, control.get() == "Hand (finger)"))
         root.destroy()
 
     def reset():
@@ -58,6 +61,6 @@ def launch():
 
     ttk.Button(frame, text="Start webcam", command=start).grid(sticky="ew", pady=5)
     ttk.Button(frame, text="Reset calibration", command=reset).grid(sticky="ew", pady=5)
-    ttk.Label(frame, text="C calibrates · F8 pauses · F9 stops").grid(sticky="w", pady=6)
+    ttk.Label(frame, text="F8 toggles · F9 stops · C calibrates eye mode").grid(sticky="w", pady=6)
     root.mainloop()
     return selected[0] if selected else None
