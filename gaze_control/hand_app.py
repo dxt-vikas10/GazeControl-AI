@@ -34,6 +34,16 @@ def run_hand(camera_index=0):
         window = "GazeControl AI - Hand control"
         cv2.namedWindow(window, cv2.WINDOW_NORMAL)
         cv2.resizeWindow(window, 800, 600)
+        button = {"bounds": None, "clicked": False}
+
+        def on_mouse(event, x, y, flags, param):
+            bounds = button["bounds"]
+            if event == cv2.EVENT_LBUTTONDOWN and bounds:
+                x1, y1, x2, y2 = bounds
+                if x1 <= x <= x2 and y1 <= y <= y2:
+                    button["clicked"] = True
+
+        cv2.setMouseCallback(window, on_mouse)
 
         def pause():
             nonlocal enabled, scroll_y, adjusting, adjust_y
@@ -61,8 +71,9 @@ def run_hand(camera_index=0):
             frame = cv2.flip(frame, 1)
             result = tracker.process(cv2.cvtColor(frame, cv2.COLOR_BGR2RGB))
             now = time.monotonic()
-            if desktop.toggle.is_set():
+            if desktop.toggle.is_set() or button["clicked"]:
                 desktop.toggle.clear()
+                button["clicked"] = False
                 if enabled:
                     pause()
                 elif result is not None:
@@ -138,7 +149,7 @@ def run_hand(camera_index=0):
                             x, y = smoother.update(map_tip(tip), now)
                             desktop.move(round(x*(width-1)), round(y*(height-1)))
             lines = ["HAND ACTIVE" if enabled else "HAND PAUSED",
-                     "F8 toggle | F9 stop | Q quit",
+                     "Click button to start/pause | F8 optional | F9 stop",
                      "Open palm 0.9s: scroll | 3 fingers 0.9s: sensitivity",
                      "Index: move | Thumb+index: click / hold drag",
                      "Thumb+middle: right click",
@@ -147,6 +158,14 @@ def run_hand(camera_index=0):
             for i, line in enumerate(lines):
                 cv2.putText(frame, line, (12, 25+i*25), cv2.FONT_HERSHEY_SIMPLEX,
                             0.55, (70,255,90), 2, cv2.LINE_AA)
+            h, w = frame.shape[:2]
+            x1, y1, x2, y2 = 12, max(0, h-52), min(w-8, 220), h-10
+            button["bounds"] = (x1, y1, x2, y2)
+            color = (45, 75, 175) if enabled else (65, 125, 45)
+            cv2.rectangle(frame, (x1, y1), (x2, y2), color, -1)
+            cv2.putText(frame, "Pause control" if enabled else "Start control",
+                        (x1+10, y2-12), cv2.FONT_HERSHEY_SIMPLEX, 0.65,
+                        (255, 255, 255), 2, cv2.LINE_AA)
             cv2.imshow(window, frame)
             if cv2.getWindowProperty(window, cv2.WND_PROP_VISIBLE) < 1:
                 break
