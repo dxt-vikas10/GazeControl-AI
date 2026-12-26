@@ -41,8 +41,9 @@ Launch with `start-windows.bat` and choose **Hand (finger)** in the launcher. Yo
 2. Press **F8** to enable control. Move your index fingertip to move the pointer.
 3. Pinch thumb and index, then release for a left click. Hold the pinch for about 0.6 seconds to drag and release to drop.
 4. Pinch thumb and middle finger, then release for a right click.
-5. Press **S** in the camera preview to toggle scrolling. Move the index finger up or down to scroll.
-6. **F8** pauses and **F9** stops globally. Losing the hand pauses control and releases any drag. Show your hand and press F8 to resume.
+5. Hold an open palm with four fingers extended for about 0.9 seconds to toggle scroll mode. Return to the index finger to scroll up or down. Repeat the palm hold to return to pointer mode.
+6. Hold index, middle and ring fingers extended with the little finger folded for about 0.9 seconds to enter sensitivity adjustment. Move your hand up to increase speed or down to decrease it. Release the pose, then hold it again to exit. The speed is saved locally.
+7. **F8** pauses and **F9** stops globally. Brief tracking losses freeze movement and release any drag. After a sustained loss, show your hand and press F8 to resume.
 
 The hand mode uses time-based smoothing and a small stationary dead zone. Good lighting and a fully visible hand help tracking. Real camera accuracy needs testing on your computer.
 
